@@ -44,4 +44,18 @@ final class Nano
 
         return ($nano < 0 ? '-$' : '$').$dollars;
     }
+
+    /**
+     * What the frontend gets for any amount: the 4-decimal label and the exact
+     * 9-decimal value for its tooltip. The browser never does money maths.
+     *
+     * @return array{display: string, exact: string}
+     */
+    public static function present(int $nano, RoundingMode $rounding = RoundingMode::HalfUp): array
+    {
+        return [
+            'display' => self::display($nano, $rounding),
+            'exact' => ($nano < 0 ? '-$' : '$').self::toUsd(abs($nano)),
+        ];
+    }
 }

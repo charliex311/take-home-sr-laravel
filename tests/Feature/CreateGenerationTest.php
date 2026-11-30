@@ -23,12 +23,13 @@ class CreateGenerationTest extends TestCase
         )]);
         $user = User::factory()->create();
 
-        $generation = app(CreateGeneration::class)->handle($user, [
-            'prompt' => str_repeat('a', 400),
-            'size' => '1536x1024',
-            'quality' => 'high',
-            'reference_images' => ['https://example.com/a.png', 'https://example.com/b.png'],
-        ]);
+        $generation = app(CreateGeneration::class)->handle(
+            $user,
+            str_repeat('a', 400),
+            '1536x1024',
+            'high',
+            ['https://example.com/a.png', 'https://example.com/b.png'],
+        );
 
         $this->assertSame(GenerationStatus::Pending, $generation->status);
         $this->assertSame($user->id, $generation->user_id);

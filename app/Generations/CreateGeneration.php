@@ -22,17 +22,16 @@ class CreateGeneration
     public function __construct(private PricingService $pricing) {}
 
     /**
-     * @param  array{prompt: string, size: string, quality: string, reference_images?: array<int, string>}  $input  validated input
+     * @param  list<string>  $references  validated http(s) URLs
      */
-    public function handle(User $user, array $input): Generation
+    public function handle(User $user, string $prompt, string $size, string $quality, array $references): Generation
     {
         $pricing = $this->pricing->current();
-        $references = array_values($input['reference_images'] ?? []);
 
         $estimate = EstimateCalculator::estimate(
-            $input['prompt'],
-            $input['size'],
-            $input['quality'],
+            $prompt,
+            $size,
+            $quality,
             count($references),
             $pricing,
             (int) config('pixelforge.markup_bps'),
@@ -42,9 +41,9 @@ class CreateGeneration
             'uuid' => (string) Str::uuid(),
             'idempotency_key' => (string) Str::uuid(),
             'status' => GenerationStatus::Pending,
-            'prompt' => $input['prompt'],
-            'size' => $input['size'],
-            'quality' => $input['quality'],
+            'prompt' => $prompt,
+            'size' => $size,
+            'quality' => $quality,
             'reference_images' => $references,
             'estimate_min_nano' => $estimate->minNano,
             'estimate_max_nano' => $estimate->maxNano,

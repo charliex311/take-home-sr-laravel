@@ -1,12 +1,26 @@
 <?php
 
+use App\Http\Controllers\EstimateController;
+use App\Http\Controllers\GenerationController;
 use App\Http\Controllers\RefreshGenerationController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'Welcome')->name('home');
+// The product is the generate page; guests are sent to log in first.
+Route::redirect('/', '/generate')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    Route::redirect('dashboard', '/generate')->name('dashboard');
+
+    Route::get('generate', [GenerationController::class, 'create'])->name('generations.create');
+
+    Route::post('generations', [GenerationController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('generations.store');
+
+    // Called as the user types (debounced); only reads cached pricing.
+    Route::post('generations/estimate', EstimateController::class)
+        ->middleware('throttle:60,1')
+        ->name('generations.estimate');
 
     // Each refresh can call Pixelforge, whose 60/minute limit is shared by everyone.
     Route::post('generations/{generation}/refresh', RefreshGenerationController::class)

@@ -9,10 +9,10 @@ class ExampleTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_returns_a_successful_response()
+    public function test_home_leads_to_the_generate_page()
     {
         $response = $this->get(route('home'));
 
-        $response->assertOk();
+        $response->assertRedirect('/generate');
     }
 }
