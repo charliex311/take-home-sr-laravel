@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\EstimateController;
 use App\Http\Controllers\GenerationController;
 use App\Http\Controllers\RefreshGenerationController;
@@ -29,6 +30,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->whereUuid('generation')
         ->middleware('throttle:10,1')
         ->name('generations.refresh');
+
+    // Gated by ADMIN_EMAILS (see AppServiceProvider). Reconciling calls
+    // Pixelforge's usage endpoint, so it is throttled like refresh.
+    Route::get('admin/report', ReportController::class)
+        ->middleware(['can:view-admin-report', 'throttle:20,1'])
+        ->name('admin.report');
 });
 
 require __DIR__.'/settings.php';

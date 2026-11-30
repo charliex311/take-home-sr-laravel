@@ -45,6 +45,23 @@ class PixelforgeClient
         return $this->object($this->request()->get('/generations/'.rawurlencode($id)));
     }
 
+    /**
+     * GET /v1/usage: what Pixelforge billed this API key per UTC completion
+     * day, both dates inclusive (at most 92 days). Days without usage are
+     * included with zeros.
+     *
+     * @return array<mixed>
+     *
+     * @throws PixelforgeException|ConnectionException
+     */
+    public function usage(string $startDate, string $endDate): array
+    {
+        return $this->object($this->request()->get('/usage', [
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+        ]));
+    }
+
     private function request(): PendingRequest
     {
         return Http::baseUrl((string) config('pixelforge.base_url'))
