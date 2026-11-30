@@ -128,6 +128,10 @@ function tokens(min: number, max: number): string {
         <p v-else class="mt-3 text-sm text-muted-foreground">Calculating…</p>
 
         <p class="mt-4 border-t pt-3 text-sm">
+            <template v-if="estimate"
+                >Up to <MoneyText :money="estimate.max" /> is held from your
+                balance while it runs.
+            </template>
             You pay the exact cost once it finishes. Failed images are free.
         </p>
     </section>

@@ -18,31 +18,31 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('generations', [GenerationController::class, 'index'])->name('generations.index');
 
     Route::post('generations', [GenerationController::class, 'store'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:generate')
         ->name('generations.store');
 
     // Called as the user types (debounced); only reads cached pricing.
     Route::post('generations/estimate', EstimateController::class)
-        ->middleware('throttle:60,1')
+        ->middleware('throttle:estimate')
         ->name('generations.estimate');
 
     // Each refresh can call Pixelforge, whose 60/minute limit is shared by everyone.
     Route::post('generations/{generation}/refresh', RefreshGenerationController::class)
         ->whereUuid('generation')
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:refresh')
         ->name('generations.refresh');
 
     Route::get('credits', [CreditsController::class, 'index'])->name('credits.index');
 
     // Fake purchases; the browser's idempotency key makes a double click buy once.
     Route::post('credits/purchases', [CreditsController::class, 'store'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:credits')
         ->name('credits.purchase');
 
     // Gated by ADMIN_EMAILS (see AppServiceProvider). Reconciling calls
-    // Pixelforge's usage endpoint, so it is throttled like refresh.
+    // Pixelforge's usage endpoint, so it is throttled too.
     Route::get('admin/report', ReportController::class)
-        ->middleware(['can:view-admin-report', 'throttle:20,1'])
+        ->middleware(['can:view-admin-report', 'throttle:admin-report'])
         ->name('admin.report');
 });
 

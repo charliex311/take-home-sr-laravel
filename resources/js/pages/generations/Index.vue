@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { Head, Link, usePoll } from '@inertiajs/vue3';
 import { ImagePlus } from '@lucide/vue';
-import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, watch } from 'vue';
 import GenerationCard from '@/components/generations/GenerationCard.vue';
 import { Button } from '@/components/ui/button';
+import { useNow } from '@/composables/useNow';
 import { create, index } from '@/routes/generations';
 import type { GenerationItem, Paginated } from '@/types/generations';
 
@@ -32,11 +33,17 @@ watch(
     { immediate: true },
 );
 
+// Read out by screen readers as generations finish (the cards change silently).
+const liveSummary = computed(() => {
+    const running = props.generations.data.filter((g) => g.in_flight).length;
+
+    return running === 0
+        ? 'All images on this page have finished.'
+        : `${running} image${running === 1 ? '' : 's'} in progress.`;
+});
+
 // Keeps "3 minutes ago" and image expiry current without a server round trip.
-const now = ref(Date.now());
-let timer: ReturnType<typeof setInterval> | undefined;
-onMounted(() => (timer = setInterval(() => (now.value = Date.now()), 30_000)));
-onUnmounted(() => clearInterval(timer));
+const now = useNow();
 </script>
 
 <template>
@@ -60,6 +67,7 @@ onUnmounted(() => clearInterval(timer));
                 <Link :href="create()"><ImagePlus /> New image</Link>
             </Button>
         </div>
+        <p class="sr-only" aria-live="polite">{{ liveSummary }}</p>
 
         <div
             v-if="generations.data.length === 0"

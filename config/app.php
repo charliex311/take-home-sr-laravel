@@ -118,6 +118,21 @@ return [
     |
     */
 
+    /*
+    |--------------------------------------------------------------------------
+    | Trusted Proxies
+    |--------------------------------------------------------------------------
+    |
+    | Leave empty when Nginx or Caddy hands requests straight to PHP-FPM: the
+    | client address is then the visitor's, and HTTPS is detected without any
+    | forwarded headers. Set it only behind a load balancer or CDN, to "*" or
+    | a comma-separated list of its addresses, so X-Forwarded-* can be trusted.
+    | Trusting proxies that aren't there lets anyone fake their IP address.
+    |
+    */
+
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
     'maintenance' => [
         'driver' => env('APP_MAINTENANCE_DRIVER', 'file'),
         'store' => env('APP_MAINTENANCE_STORE', 'database'),

@@ -28,8 +28,8 @@ class StatusTextTest extends TestCase
             ['internal_error', FailureReason::ProviderFailed, 'trying again usually works'],
             ['daily_limit_exceeded', FailureReason::Rejected, 'daily limit'],
             ['concurrency_limit_exceeded', FailureReason::GaveUp, 'busy for too long'],
-            ['overloaded', FailureReason::GaveUp, 'overloaded'],
-            ['connection_error', FailureReason::GaveUp, 'overloaded'],
+            ['overloaded', FailureReason::GaveUp, 'stayed overloaded through 6 attempts'],
+            ['connection_error', FailureReason::GaveUp, "didn't respond after 6 attempts"],
             ['invalid_api_key', FailureReason::Rejected, "couldn't be created"],
         ];
 

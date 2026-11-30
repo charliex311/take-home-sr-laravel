@@ -9,6 +9,9 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -23,11 +26,6 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Laravel Cloud terminates TLS at its load balancer. Trusting it makes
-        // request()->ip() the visitor's (so per-user throttles aren't shared
-        // by everyone) and makes HTTPS requests count as secure.
-        $middleware->trustProxies(at: '*');
-
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->web(append: [
@@ -40,4 +38,24 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // An Inertia form post that is rate limited (429) or whose session
+        // expired (419) would otherwise show nothing useful: send the user back
+        // to the form with a toast that says what happened.
+        $exceptions->respond(function (Response $response, Throwable $e, Request $request) {
+            $status = $response->getStatusCode();
+
+            if (! $request->header('X-Inertia') || $request->isMethod('GET') || ! in_array($status, [419, 429], true)) {
+                return $response;
+            }
+
+            $retryAfter = $e instanceof HttpExceptionInterface ? (int) ($e->getHeaders()['Retry-After'] ?? 0) : 0;
+
+            Inertia::flash('toast', ['type' => 'error', 'message' => $status === 419
+                ? 'This page expired. Please try again.'
+                : 'Too many requests. Please wait '.max($retryAfter, 1).' seconds and try again.',
+            ]);
+
+            return back();
+        });
     })->create();

@@ -4,6 +4,7 @@ namespace App\Generations;
 
 use App\Enums\FailureReason;
 use App\Enums\GenerationStatus;
+use App\Jobs\SubmitGenerationJob;
 use App\Models\Generation;
 
 /**
@@ -55,7 +56,8 @@ class StatusText
             $generation->error_code === 'internal_error' => 'Something went wrong at Pixelforge. You were not charged; trying again usually works.',
             $generation->error_code === 'daily_limit_exceeded' => "Pixelforge's daily limit is used up. You were not charged; try again after midnight UTC.",
             $busy && in_array($generation->error_code, ['concurrency_limit_exceeded', 'rate_limit_exceeded'], true) => 'Pixelforge was busy for too long. You were not charged; please try again.',
-            $busy && $generation->error_code !== 'submit_failed' => 'Pixelforge was overloaded and did not respond. You were not charged; please try again.',
+            $busy && $generation->error_code === 'overloaded' => 'Pixelforge stayed overloaded through '.SubmitGenerationJob::MAX_SERVER_ERRORS.' attempts. You were not charged; please try again.',
+            $busy && $generation->error_code !== 'submit_failed' => "Pixelforge didn't respond after ".SubmitGenerationJob::MAX_SERVER_ERRORS.' attempts. You were not charged; please try again.',
             default => "This image couldn't be created. You were not charged.",
         };
     }

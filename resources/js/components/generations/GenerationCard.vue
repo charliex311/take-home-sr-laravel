@@ -12,7 +12,7 @@ import type { GenerationItem } from '@/types/generations';
 
 const props = defineProps<{
     generation: GenerationItem;
-    now: number;
+    now: number | null; // null until mounted (see useNow)
 }>();
 
 const aspect = computed(
@@ -33,7 +33,10 @@ const imageUrl = computed(() => {
         return null;
     }
 
-    return expires_at && new Date(expires_at).getTime() <= props.now
+    // Before mount, trust the server: it already stops sending expired URLs.
+    return props.now !== null &&
+        expires_at &&
+        new Date(expires_at).getTime() <= props.now
         ? null
         : url;
 });
@@ -116,7 +119,11 @@ function refreshStatus(): void {
                     v-if="generation.created_at"
                     class="text-xs text-muted-foreground"
                     :title="utcLabel(generation.created_at)"
-                    >{{ relativeTime(generation.created_at, now) }}</span
+                    >{{
+                        now === null
+                            ? utcLabel(generation.created_at)
+                            : relativeTime(generation.created_at, now)
+                    }}</span
                 >
             </div>
 

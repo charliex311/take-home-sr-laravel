@@ -4,10 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class ReviewerAccountsCommandTest extends TestCase
@@ -119,18 +117,5 @@ class ReviewerAccountsCommandTest extends TestCase
         $this->assertSame(1, $this->runCommand(['--reviewer' => 'not-an-email'])[0]);
         $this->assertSame(1, $this->runCommand(['--reviewer' => 'admin@example.com'])[0]);
         $this->assertSame(0, User::count());
-    }
-
-    public function test_requests_through_the_load_balancer_keep_the_visitor_ip_and_https()
-    {
-        Route::get('/_proxy-probe', fn (Request $request) => [
-            'ip' => $request->ip(),
-            'secure' => $request->isSecure(),
-        ]);
-
-        $this->get('/_proxy-probe', [
-            'X-Forwarded-For' => '203.0.113.7',
-            'X-Forwarded-Proto' => 'https',
-        ])->assertExactJson(['ip' => '203.0.113.7', 'secure' => true]);
     }
 }

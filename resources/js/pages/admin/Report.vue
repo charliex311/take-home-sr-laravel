@@ -68,7 +68,8 @@ const tiles = computed(() => [
     { label: 'Profit', value: props.total.profit },
 ]);
 
-const plural = (n: number): string => `${n} generation${n === 1 ? '' : 's'}`;
+const plural = (n: number, noun = 'generation'): string =>
+    `${n} ${noun}${n === 1 ? '' : 's'}`;
 
 const dayLabel = (date: string): string =>
     new Date(`${date}T00:00:00Z`).toLocaleDateString('en', {
@@ -317,17 +318,23 @@ const dayLabel = (date: string): string =>
                     </Alert>
                     <Alert v-else-if="reconciliation.mismatched === 0">
                         <CircleCheck class="text-emerald-600" />
-                        <AlertTitle
-                            >All {{ reconciliation.matched }} days match
-                            Pixelforge</AlertTitle
-                        >
+                        <AlertTitle>{{
+                            reconciliation.matched === 1
+                                ? 'The day matches Pixelforge'
+                                : `All ${reconciliation.matched} days match Pixelforge`
+                        }}</AlertTitle>
                     </Alert>
                     <Alert v-else variant="destructive">
                         <CircleX />
                         <AlertTitle>
                             {{ reconciliation.mismatched }} of
-                            {{ reconciliation.days.length }} days differ from
-                            Pixelforge
+                            {{ plural(reconciliation.days.length, 'day') }}
+                            {{
+                                reconciliation.mismatched === 1
+                                    ? 'differs'
+                                    : 'differ'
+                            }}
+                            from Pixelforge
                         </AlertTitle>
                         <AlertDescription>
                             Difference = ours − Pixelforge's. Usually a

@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import BuyCredits from '@/components/credits/BuyCredits.vue';
 import MoneyText from '@/components/MoneyText.vue';
 import { Button } from '@/components/ui/button';
+import { useNow } from '@/composables/useNow';
 import { utcLabel } from '@/lib/time';
 import { index } from '@/routes/credits';
 import type { CreditTransactionItem } from '@/types/credits';
@@ -22,13 +23,19 @@ defineOptions({
 const page = usePage();
 const credits = computed(() => page.props.credits);
 
+// The user's local time, but only once mounted: the server renders in its
+// own time zone, which would not match the browser's first render.
+const now = useNow(60_000);
+
 const dateLabel = (iso: string): string =>
-    new Date(iso).toLocaleString('en', {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+    now.value === null
+        ? utcLabel(iso)
+        : new Date(iso).toLocaleString('en', {
+              month: 'short',
+              day: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+          });
 </script>
 
 <template>
