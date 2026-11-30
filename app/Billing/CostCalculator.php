@@ -75,7 +75,7 @@ final class CostCalculator
      * Cost and charge for a Pixelforge generation object. Only succeeded
      * generations are billed; anything else costs nothing.
      *
-     * @param  array<string, mixed>  $generation  Pixelforge generation object
+     * @param  array<mixed>  $generation  Pixelforge generation object
      * @return array{provider_cost_nano: int, charge_nano: int}
      */
     public static function forProviderGeneration(array $generation, int $markupBps): array

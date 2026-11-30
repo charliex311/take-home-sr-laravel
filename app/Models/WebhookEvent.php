@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Carbon;
 
 /**
  * A Pixelforge webhook event we have accepted. The unique event_id is
@@ -16,9 +16,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $provider_generation_id
  * @property int|null $delivery_attempt
  * @property array<string, mixed> $payload
- * @property Carbon|null $processed_at
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonImmutable|null $processed_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
  */
 #[Guarded(['id'])]
 class WebhookEvent extends Model
