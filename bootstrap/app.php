@@ -23,6 +23,11 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Laravel Cloud terminates TLS at its load balancer. Trusting it makes
+        // request()->ip() the visitor's (so per-user throttles aren't shared
+        // by everyone) and makes HTTPS requests count as secure.
+        $middleware->trustProxies(at: '*');
+
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->web(append: [
