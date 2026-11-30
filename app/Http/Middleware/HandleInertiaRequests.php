@@ -2,6 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Billing\CreditLedger;
+use App\Models\User;
+use App\Support\Nano;
+use Brick\Math\RoundingMode;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -42,7 +46,34 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
                 'isAdmin' => (bool) $request->user()?->can('view-admin-report'),
             ],
+            // A closure, so partial reloads that don't ask for it skip the query.
+            'credits' => fn () => $this->credits($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+        ];
+    }
+
+    /**
+     * The balance in the header and on the generate page. Rounded down, so it
+     * never looks like more than the user has.
+     *
+     * @return array{balance: array{display: string, exact: string}, held: array{display: string, exact: string}, empty: bool}|null
+     */
+    private function credits(Request $request): ?array
+    {
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            return null;
+        }
+
+        $ledger = app(CreditLedger::class);
+        $balance = $ledger->balance($user->id);
+        $held = $ledger->held($user->id);
+
+        return [
+            'balance' => Nano::present($balance, RoundingMode::Floor),
+            'held' => Nano::present($held, RoundingMode::Ceiling),
+            'empty' => $balance <= 0,
         ];
     }
 }

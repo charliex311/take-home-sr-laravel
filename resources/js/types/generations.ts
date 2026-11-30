@@ -24,6 +24,8 @@ export type Estimate = {
     max: Money;
     lines: EstimateLine[];
     markup: { percent: string; min: Money; max: Money };
+    /** The balance covers the upper bound, which is what submitting holds. */
+    affordable: boolean;
 };
 
 export type GenerationItem = {
@@ -38,6 +40,7 @@ export type GenerationItem = {
     waiting: string | null; // why a pending generation is waiting
     failure: string | null; // plain-language reason, always says "not charged"
     estimate: { min: Money; max: Money };
+    held: boolean; // up to estimate.max is on hold while it runs
     cost: Money | null; // only once succeeded
     image: { url: string | null; expired: boolean; expires_at: string | null };
     created_at: string | null;

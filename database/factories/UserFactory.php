@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Enums\CreditType;
+use App\Models\CreditTransaction;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -31,6 +33,19 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
         ];
+    }
+
+    /**
+     * Give the user a fake purchase of this many dollars of credits.
+     */
+    public function withCredits(int $dollars = 20): static
+    {
+        return $this->afterCreating(fn (User $user) => CreditTransaction::query()->create([
+            'user_id' => $user->id,
+            'type' => CreditType::Purchase,
+            'amount_nano' => $dollars * 1_000_000_000,
+            'idempotency_key' => (string) Str::uuid(),
+        ]));
     }
 
     /**

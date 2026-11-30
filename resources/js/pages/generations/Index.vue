@@ -22,7 +22,7 @@ defineOptions({
 // generations every 2.5 s (a partial reload). Stop as soon as all are done.
 const { start, stop } = usePoll(
     2500,
-    { only: ['generations', 'hasInFlight'] },
+    { only: ['generations', 'hasInFlight', 'credits'] },
     { autoStart: false },
 );
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { ChartColumn, History, Sparkles } from '@lucide/vue';
+import { ChartColumn, History, Sparkles, Wallet } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -15,6 +15,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { report } from '@/routes/admin';
+import { index as credits } from '@/routes/credits';
 import { create, index } from '@/routes/generations';
 import type { NavItem } from '@/types';
 
@@ -30,6 +31,11 @@ const baseNavItems: NavItem[] = [
         title: 'History',
         href: index(),
         icon: History,
+    },
+    {
+        title: 'Credits',
+        href: credits(),
+        icon: Wallet,
     },
 ];
 

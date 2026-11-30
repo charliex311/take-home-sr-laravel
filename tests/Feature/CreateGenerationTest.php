@@ -21,7 +21,7 @@ class CreateGenerationTest extends TestCase
         Http::fake(['pixelforge.test/v1/pricing' => Http::response(
             json_decode((string) file_get_contents(__DIR__.'/../Fixtures/pricing.json'), true),
         )]);
-        $user = User::factory()->create();
+        $user = User::factory()->withCredits()->create();
 
         $generation = app(CreateGeneration::class)->handle(
             $user,

@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { Head, useForm, useHttp } from '@inertiajs/vue3';
+import { Head, useForm, useHttp, usePage } from '@inertiajs/vue3';
+import { Wallet } from '@lucide/vue';
 import { watchDebounced } from '@vueuse/core';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import BuyCredits from '@/components/credits/BuyCredits.vue';
 import InputError from '@/components/InputError.vue';
 import EstimatePanel from '@/components/generations/EstimatePanel.vue';
 import ReferenceImagesField from '@/components/generations/ReferenceImagesField.vue';
 import SegmentedControl from '@/components/generations/SegmentedControl.vue';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
@@ -85,11 +88,30 @@ const promptTooLong = computed(() => promptLength.value > props.maxPromptChars);
 const isHttpUrl = (url: string) => /^https?:\/\/\S+$/i.test(url.trim());
 const badReference = (url: string) => url.trim() !== '' && !isHttpUrl(url);
 
+// --- Credits: submitting holds the estimate's upper bound. ---
+
+const page = usePage();
+const credits = computed(() => page.props.credits);
+const noCredits = computed(() => credits.value?.empty === true);
+const cannotAfford = computed(
+    () => !noCredits.value && pricing.response?.affordable === false,
+);
+
+// The server's own check (it locks the balance), e.g. if another tab spent it first.
+const creditsError = computed(
+    () => (form.errors as Record<string, string | undefined>).credits,
+);
+
+// After buying credits, ask again whether this estimate is affordable.
+watch(() => credits.value?.balance.exact, refreshEstimate);
+
 const canSubmit = computed(
     () =>
         form.prompt.trim() !== '' &&
         !promptTooLong.value &&
         !form.reference_images.some(badReference) &&
+        !noCredits.value &&
+        !cannotAfford.value &&
         !form.processing,
 );
 
@@ -117,6 +139,19 @@ function submit(): void {
                     before you send it.
                 </p>
             </div>
+
+            <Alert v-if="noCredits">
+                <Wallet />
+                <AlertTitle>Buy credits to start</AlertTitle>
+                <AlertDescription class="grid gap-3">
+                    <p>
+                        Each generation holds up to its estimate from your
+                        balance while it runs. You then pay the exact cost, and
+                        failed images are free.
+                    </p>
+                    <BuyCredits />
+                </AlertDescription>
+            </Alert>
 
             <div class="grid gap-2">
                 <div class="flex items-baseline justify-between">
@@ -185,13 +220,31 @@ function submit(): void {
                 :errors="form.errors"
             />
 
+            <Alert
+                v-if="!noCredits && (cannotAfford || creditsError)"
+                variant="destructive"
+            >
+                <Wallet />
+                <AlertTitle>Not enough credits</AlertTitle>
+                <AlertDescription class="grid gap-3">
+                    <p>
+                        {{
+                            creditsError ??
+                            `This one can cost up to ${pricing.response?.max.display}, and that much is held while it runs. Your balance is ${credits?.balance.display}.`
+                        }}
+                    </p>
+                    <BuyCredits size="sm" @purchased="form.clearErrors()" />
+                </AlertDescription>
+            </Alert>
+
             <div class="flex items-center gap-3">
                 <Button type="submit" :disabled="!canSubmit">
                     <Spinner v-if="form.processing" />
                     Generate
                 </Button>
                 <span class="text-sm text-muted-foreground">
-                    Nothing is charged until the image is ready.
+                    Up to the estimate is held while it runs; you pay the exact
+                    cost once it's ready.
                 </span>
             </div>
         </form>

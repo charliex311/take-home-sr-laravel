@@ -3,6 +3,7 @@
 namespace App\Generations;
 
 use App\Billing\CostCalculator;
+use App\Billing\CreditLedger;
 use App\Enums\FailureReason;
 use App\Enums\GenerationStatus;
 use App\Models\Generation;
@@ -21,9 +22,13 @@ use Illuminate\Support\Facades\Log;
  *    events are harmless.
  *  - The cost is recorded once, on the transition into succeeded, while the
  *    row is locked: two webhooks racing each other cannot both record it.
+ *  - Credits settle in that same transaction: success releases the hold and
+ *    charges the exact amount; any failure only releases the hold.
  */
 class GenerationStateMachine
 {
+    public function __construct(private readonly CreditLedger $credits) {}
+
     /**
      * @param  array<mixed>  $object  Pixelforge generation object
      */
@@ -82,6 +87,12 @@ class GenerationStateMachine
 
             $locked->save();
 
+            match ($next) {
+                GenerationStatus::Succeeded => $this->credits->settle($locked, (int) $locked->charge_nano),
+                GenerationStatus::Failed => $this->credits->release($locked),
+                default => null,
+            };
+
             return $locked;
         });
     }
@@ -109,6 +120,8 @@ class GenerationStateMachine
                 'charge_nano' => 0,
                 'completed_at' => now(),
             ])->save();
+
+            $this->credits->release($locked);
 
             return $locked;
         });

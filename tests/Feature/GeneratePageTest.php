@@ -96,7 +96,7 @@ class GeneratePageTest extends TestCase
     {
         $this->fakePricing();
         Queue::fake();
-        $user = User::factory()->create();
+        $user = User::factory()->withCredits()->create();
 
         $this->actingAs($user)->post(route('generations.store'), [
             'prompt' => 'A lighthouse at dawn [succeed]',
@@ -117,7 +117,7 @@ class GeneratePageTest extends TestCase
     {
         $this->fakePricing();
         Queue::fake();
-        $user = User::factory()->create();
+        $user = User::factory()->withCredits()->create();
         $valid = ['prompt' => 'A cat', 'size' => '1024x1024', 'quality' => 'medium'];
 
         $cases = [
@@ -148,7 +148,7 @@ class GeneratePageTest extends TestCase
         Queue::fake();
 
         // 4,000 emoji are 16,000 bytes but exactly 4,000 characters: allowed.
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->withCredits()->create())
             ->post(route('generations.store'), ['prompt' => str_repeat('🎨', 4000), 'size' => '1024x1024', 'quality' => 'low'])
             ->assertSessionHasNoErrors();
 

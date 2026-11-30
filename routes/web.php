@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\CreditsController;
 use App\Http\Controllers\EstimateController;
 use App\Http\Controllers\GenerationController;
 use App\Http\Controllers\RefreshGenerationController;
@@ -30,6 +31,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->whereUuid('generation')
         ->middleware('throttle:10,1')
         ->name('generations.refresh');
+
+    Route::get('credits', [CreditsController::class, 'index'])->name('credits.index');
+
+    // Fake purchases; the browser's idempotency key makes a double click buy once.
+    Route::post('credits/purchases', [CreditsController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('credits.purchase');
 
     // Gated by ADMIN_EMAILS (see AppServiceProvider). Reconciling calls
     // Pixelforge's usage endpoint, so it is throttled like refresh.

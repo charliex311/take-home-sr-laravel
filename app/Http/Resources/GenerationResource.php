@@ -41,6 +41,8 @@ class GenerationResource extends JsonResource
                 'min' => Nano::present($generation->estimate_min_nano, RoundingMode::Floor),
                 'max' => Nano::present($generation->estimate_max_nano, RoundingMode::Ceiling),
             ],
+            // Credits set aside while it runs (none for generations made before credits).
+            'held' => ! $generation->isTerminal() && (bool) $generation->getAttribute('has_hold'),
             'cost' => $succeeded && $generation->charge_nano !== null ? Nano::present($generation->charge_nano) : null,
             'image' => [
                 // Pixelforge's signed URL stops working 24 h after completion.

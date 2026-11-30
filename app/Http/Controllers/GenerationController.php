@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Billing\InsufficientCredits;
+use App\Enums\CreditType;
 use App\Enums\GenerationStatus;
 use App\Generations\CreateGeneration;
 use App\Http\Requests\StoreGenerationRequest;
@@ -27,6 +29,7 @@ class GenerationController extends Controller
         abort_unless($user instanceof User, 401);
 
         $generations = $user->generations()
+            ->withExists(['creditTransactions as has_hold' => fn ($q) => $q->where('type', CreditType::Hold)])
             ->latest()
             ->latest('id')
             ->paginate(12)
@@ -75,6 +78,8 @@ class GenerationController extends Controller
                 $request->string('quality')->toString(),
                 $request->referenceImages(),
             );
+        } catch (InsufficientCredits $e) {
+            return back()->withErrors(['credits' => $e->getMessage()]);
         } catch (ConnectionException|RequestException) {
             // Only possible if we have never been able to load Pixelforge's prices.
             Inertia::flash('toast', ['type' => 'error', 'message' => 'Pixelforge prices are unavailable right now. Please try again shortly.']);
@@ -82,7 +87,7 @@ class GenerationController extends Controller
             return back();
         }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Queued! You pay the exact cost once it finishes.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Queued! You pay the exact cost once it finishes; until then, up to the estimate is on hold.']);
 
         return to_route('generations.index');
     }

@@ -169,6 +169,15 @@ function refreshStatus(): void {
                         {{ generation.failure }}
                     </dd>
                 </div>
+                <div
+                    v-else-if="generation.held"
+                    class="flex justify-between gap-2"
+                >
+                    <dt class="text-muted-foreground">On hold</dt>
+                    <dd class="text-muted-foreground">
+                        up to <MoneyText :money="generation.estimate.max" />
+                    </dd>
+                </div>
                 <div v-else class="flex justify-between gap-2">
                     <dt class="text-muted-foreground">Charged</dt>
                     <dd class="text-muted-foreground">When it finishes</dd>

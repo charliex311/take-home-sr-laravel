@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Billing\CreditLedger;
 use App\Billing\EstimateCalculator;
 use App\Http\Requests\EstimateGenerationRequest;
 use App\Http\Resources\EstimateResource;
@@ -16,7 +17,7 @@ use Illuminate\Http\JsonResponse;
  */
 class EstimateController extends Controller
 {
-    public function __invoke(EstimateGenerationRequest $request, PricingService $pricing): EstimateResource|JsonResponse
+    public function __invoke(EstimateGenerationRequest $request, PricingService $pricing, CreditLedger $credits): JsonResponse
     {
         try {
             $current = $pricing->current();
@@ -24,13 +25,19 @@ class EstimateController extends Controller
             return response()->json(['message' => 'Prices are unavailable right now.'], 503);
         }
 
-        return new EstimateResource(EstimateCalculator::estimate(
+        $estimate = EstimateCalculator::estimate(
             $request->string('prompt')->toString(),
             $request->string('size')->toString(),
             $request->string('quality')->toString(),
             count($request->referenceImages()),
             $current,
             (int) config('pixelforge.markup_bps'),
-        ));
+        );
+
+        return response()->json([
+            ...(new EstimateResource($estimate))->resolve($request),
+            // Submitting holds the upper bound, so that's what the balance must cover.
+            'affordable' => $credits->balance((int) $request->user()?->id) >= $estimate->maxNano,
+        ]);
     }
 }
