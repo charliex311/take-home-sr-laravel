@@ -25,3 +25,31 @@ export type Estimate = {
     lines: EstimateLine[];
     markup: { percent: string; min: Money; max: Money };
 };
+
+export type GenerationItem = {
+    id: string;
+    prompt: string;
+    size: string;
+    quality: string;
+    reference_count: number;
+    status: 'pending' | 'queued' | 'processing' | 'succeeded' | 'failed';
+    status_label: string;
+    in_flight: boolean;
+    waiting: string | null; // why a pending generation is waiting
+    failure: string | null; // plain-language reason, always says "not charged"
+    estimate: { min: Money; max: Money };
+    cost: Money | null; // only once succeeded
+    image: { url: string | null; expired: boolean; expires_at: string | null };
+    created_at: string | null;
+    completed_at: string | null;
+};
+
+// Laravel's LengthAwarePaginator, as Inertia receives it.
+export type Paginated<T> = {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    total: number;
+    prev_page_url: string | null;
+    next_page_url: string | null;
+};

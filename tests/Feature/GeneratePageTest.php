@@ -103,7 +103,7 @@ class GeneratePageTest extends TestCase
             'size' => '1024x1536',
             'quality' => 'high',
             'reference_images' => ['', 'https://example.com/style.png'],
-        ])->assertRedirect(route('generations.create'));
+        ])->assertRedirect(route('generations.index'));
 
         $generation = Generation::query()->sole();
         $this->assertSame($user->id, $generation->user_id);

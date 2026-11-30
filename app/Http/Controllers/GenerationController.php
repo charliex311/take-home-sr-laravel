@@ -2,18 +2,42 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\GenerationStatus;
 use App\Generations\CreateGeneration;
 use App\Http\Requests\StoreGenerationRequest;
+use App\Http\Resources\GenerationResource;
 use App\Models\Generation;
 use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class GenerationController extends Controller
 {
+    /**
+     * GET /generations — history, newest first. While anything is still in
+     * flight the page polls this route for the `generations` prop only.
+     */
+    public function index(Request $request): Response
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+
+        $generations = $user->generations()
+            ->latest()
+            ->latest('id')
+            ->paginate(12)
+            ->through(fn (Generation $generation) => (new GenerationResource($generation))->resolve($request));
+
+        return Inertia::render('generations/Index', [
+            'generations' => $generations,
+            'hasInFlight' => $user->generations()->whereIn('status', GenerationStatus::inFlight())->exists(),
+        ]);
+    }
+
     /**
      * GET /generate — the form. The price comes from the estimate endpoint.
      */
@@ -60,6 +84,6 @@ class GenerationController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Queued! You pay the exact cost once it finishes.']);
 
-        return to_route('generations.create');
+        return to_route('generations.index');
     }
 }

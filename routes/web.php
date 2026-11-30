@@ -13,6 +13,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('generate', [GenerationController::class, 'create'])->name('generations.create');
 
+    Route::get('generations', [GenerationController::class, 'index'])->name('generations.index');
+
     Route::post('generations', [GenerationController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('generations.store');
